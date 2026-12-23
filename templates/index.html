@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SignalWeave | Authentication review</title>
+<script defer src="/static/htmx.min.js"></script>
+{% if cdn %}
+<script defer src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js" onerror="const local=document.createElement('script');local.src='/static/chart.umd.js';local.onload=()=>{if(document.readyState!=='loading')draw()};document.head.append(local)"></script>
+{% else %}<script defer src="/static/chart.umd.js"></script>{% endif %}
+<style>
+body{background:#08111e;color:#e6f1ff;font:15px system-ui;margin:auto;max-width:1160px;padding:5vw 4vw}
+h1{font-size:34px!important;font-weight:700!important;letter-spacing:-1px}
+small,label,th{color:#98b2c9;font:13px monospace}select,button,article,section{border:1px solid #253c54!important;background:#101f31!important;padding:14px!important;border-radius:12px}
+select,button{color:#edf6ff;margin:6px 6px 6px 0!important}button,a,strong{color:#59e7d0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:22px 0}
+b{display:block;font-size:25px;margin-top:8px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}td,th{border-bottom:1px solid #273747;padding:14px 10px}
+summary,button{cursor:pointer}summary{color:#fac77c}section{overflow:auto}p{margin:12px 0!important}
+</style></head>
+<body class="antialiased"><header class="flex flex-wrap justify-between items-center gap-4"><div>
+<small>IDENTITY SECURITY &nbsp; / &nbsp; TRIAGE</small><h1>Signal<span style="color:#59e7d0">Weave</span></h1></div>
+<span id="status" role="status">Manual refresh</span></header>
+<form action="/" hx-get="/" hx-trigger="submit, change, every 3s" hx-target="#panel" hx-sync="this:replace">
+<label>Dataset <select name="stream">{% for key,name in [('real','Real events'),('demo','Simulation')] %}<option value="{{key}}" {% if stream==key %}selected{% endif %}>{{name}}</option>{% endfor %}</select></label>
+<label>Case filter <select name="rule">{% for value in ['all','Account spread','Distributed failures'] %}<option value="{{value}}" {% if value==rule %}selected{% endif %}>{{'All patterns' if value=='all' else value}}</option>{% endfor %}</select></label><button>Refresh</button>
+</form>
+<main id="panel">{% include 'panel.html' %}</main>
+<script>
+let graph;
+function draw(){
+ const node=document.querySelector('canvas');if(!node){graph?.destroy();return}
+ if(!window.Chart){node.hidden=true;return}
+ graph?.destroy();
+ graph=new Chart(node,{type:'bar',data:{labels:JSON.parse(node.dataset.labels),datasets:[{label:'Failures before success',data:JSON.parse(node.dataset.values),backgroundColor:'#53decb',borderRadius:5}]},options:{animation:false,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0,color:'#a8c0d9'}},x:{ticks:{color:'#a8c0d9'}}}}})
+}
+document.addEventListener('DOMContentLoaded',draw);
+document.addEventListener('htmx:afterSwap',()=>{document.querySelector('#status').textContent='Updated '+new Date().toLocaleTimeString();draw()});
+document.addEventListener('htmx:afterRequest',e=>{if(e.detail.failed)document.querySelector('#status').textContent='Refresh failed · data may be stale'});
+</script></body></html>

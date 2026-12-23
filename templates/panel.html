@@ -1,0 +1,8 @@
+<p><strong>{{stream|upper}}</strong> &nbsp; Stream totals · {{totals.watermark|utc if totals.watermark else 'No events'}} UTC &nbsp; <a href="/api/report?stream={{stream}}&amp;rule={{rule|urlencode}}" download="report.json">Export JSON ↓</a></p>
+<div class="cards">{% for key in ['accepted','failures','alerts','suppressed','duplicates','invalid','late'] %}<article><small>{{key|upper}}</small><b>{{'{:,}'.format(totals[key])}}</b></article>{% endfor %}</div>
+{% if cases %}
+<p>Failures before success · latest {{cases|length}} matching cases, oldest first</p>
+<div style="height:170px"><canvas aria-label="Failure counts by case" data-values='{{cases|reverse|map(attribute="failures")|list|tojson}}' data-labels='{{cases|reverse|map(attribute="seq")|list|tojson}}'></canvas></div>
+<section><table><thead><tr><th>Case</th><th>Success · UTC</th><th>Pattern</th><th>Account</th><th>Origin</th><th>Failures</th><th>Distinct</th></tr></thead>
+<tbody>{% for c in cases %}<tr><td>#{{c.seq}}</td><td>{{c.ts|utc}}</td><td style="color:#fac77c">{{c.rule}}</td><td>{{c.account}}</td><td>{{c.origin}}</td><td>{{c.failures}}</td><td>{{c.breadth}} {{'accounts' if c.rule=='Account spread' else 'origins'}}</td></tr>{% endfor %}</tbody></table></section>
+{% else %}<section>No matching cases. Check the dataset, filter and event counts.</section>{% endif %}

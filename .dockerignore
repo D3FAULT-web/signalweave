@@ -1,0 +1,9 @@
+*
+!requirements.txt
+!app.py
+!engine.py
+!cli.py
+!templates/
+!templates/*.html
+!static/
+!static/*
