@@ -1,0 +1,45 @@
+name: SignalWeave CI
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-dejavu-core
+          python -m pip install -r requirements-dev.txt
+      - name: Unit and integration tests
+        run: python -m pytest -q
+      - name: Render cover
+        run: python render_cover.py
+      - name: Verify CLI and container configuration
+        run: |
+          python cli.py --help
+          docker compose config -q
+      - name: Build and start isolated test service
+        run: docker compose up --build --wait --wait-timeout 120
+      - name: Run synthetic smoke test
+        run: |
+          docker compose exec -T web python cli.py health
+          docker compose exec -T web python cli.py ingest --simulate --count 400 --rate 0
+          docker compose exec -T web python cli.py report --simulate --limit 2 --json
+      - name: Tear down test service
+        if: always()
+        run: docker compose down -v
